@@ -1,3 +1,33 @@
+# ADIDOM · Vitrail Players
+
+Cette branche ajoute à [Vitrail v1.1.0](https://github.com/edkahall/vitrail/releases/tag/v1.1.0)
+un parcours d’association pour les navigateurs en mode kiosque et les boîtiers Android.
+
+## Associer le premier écran
+
+1. Publiez une playlist avec au moins un élément. Connectez-vous à la console avec un compte administrateur de l’organisation.
+2. Sur le téléviseur, ouvrez `/ecran.html` sur le serveur du CMS, dans un profil séparé avec stockage local. Sur Android 9 ou supérieur, entrez l’adresse du serveur dans le lecteur ADIDOM, laissez le jeton vide et demandez le code.
+3. Dans **Players → Ajouter un écran**, recopiez les six chiffres affichés, indiquez un nom, choisissez un site si besoin et sélectionnez la playlist. Le code est valable cinq minutes.
+4. Lorsque **Écran en ligne** apparaît, contrôlez l’image sur le téléviseur. Utilisez **Ajouter un écran avec la même playlist** pour conserver le site et la sélection. Chaque appareil affiche son propre code.
+
+La validation crée un lecteur et un programme de diffusion continue. Les horaires se modifient ensuite dans **Programmes**. En cas de perte de réponse, le même appareil peut récupérer le même jeton pendant 45 secondes au maximum, avant sa première connexion. Si ce délai est dépassé, vérifiez la liste des lecteurs avant de recommencer.
+
+## Déployer cette variante
+
+Utilisez le code de la branche `adidom-players` pour le serveur, le frontend et Android.
+L’installateur amont présenté plus bas cible la version d’origine. Appliquez les migrations
+Alembic jusqu’à `adidom_002` et utilisez Redis pour la limitation des tentatives.
+Le serveur doit donner accès à `/api/v1/`, aux WebSockets et aux URL de lecture signées.
+Réservez le mode HTTP local et les APK de débogage aux essais sur réseau isolé.
+Pour un parc client, utilisez HTTPS et une signature Android stable.
+
+Les tests de l’association sont dans [test_screen_pairing.py](backend/tests/test_screen_pairing.py).
+Exécutez-les sur une base de test réservée à cet effet. La suite de Vitrail reconstruit le schéma.
+
+---
+
+## Documentation du projet d’origine
+
 <p align="center"><img src="frontend/public/brand/vitrail-logo.svg" alt="Vitrail" width="96"></p>
 
 # Vitrail
