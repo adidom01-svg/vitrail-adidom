@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Monitor, Plus, Pencil, Trash2, RefreshCw, Camera, Power, RotateCcw, Search, Zap, Square, Tv2, Sun, Plug, Activity, Volume2, VolumeX, SlidersHorizontal, Bell, AlertTriangle, Wifi, Crown, Clock, Info, HardDrive, Wrench, LayoutGrid, List } from 'lucide-react'
+import PairScreen from './PairScreen'
 import Topbar from '@/components/layout/Topbar'
 import Can from '@/components/auth/Can'
 import StatusBadge from '@/components/ui/StatusBadge'
@@ -1023,6 +1024,7 @@ export default function PlayersPage() {
             d'alerte » etait le cas signale par Ed le 2026-07-20 : un Approbateur
             pouvait remplir le formulaire, l'API refusait en 403 sans le dire. */}
         <Can admin>
+          {user && <PairScreen key={user.id_org} orgId={user.id_org} />}
           <Button size="sm" onClick={() => setBulkOpen(true)}>
             <Zap className="w-3.5 h-3.5 mr-1.5" />
             {t('players.bulk_title')}
