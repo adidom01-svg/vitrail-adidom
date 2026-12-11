@@ -37,6 +37,7 @@ class Start(BaseModel):
 
 class Poll(BaseModel):
     device_secret: SecretStr = Field(min_length=43, max_length=43)
+    delivery_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
 
 
 class Claim(BaseModel):
@@ -164,7 +165,8 @@ async def claim(body: Claim, user: Admin, db: Tenant):
                     detail={"id_schedule": sid, "platform": platform}),
     ])
     claimed = await db.scalar(text("""
-        UPDATE cms_screen_pairings SET id_org=:org,id_player=:pid
+        UPDATE cms_screen_pairings SET id_org=:org,id_player=:pid,
+            expires_at=clock_timestamp() + interval '75 seconds'
         WHERE code_hash=:key AND id_org IS NULL AND expires_at > clock_timestamp()
         RETURNING id_player
     """), {"org": user.id_org, "pid": pid, "key": key})
@@ -179,8 +181,8 @@ async def poll(body: Poll, response: Response, db: Devices):
     response.headers["Cache-Control"] = "no-store"
     key = digest("device", body.device_secret.get_secret_value())
     row = (await db.execute(text("""
-        SELECT id_org,id_player FROM cms_screen_pairings
-        WHERE device_hash=:key AND NOT delivered AND expires_at > clock_timestamp()
+        SELECT id_org,id_player,delivered,receipt_hash FROM cms_screen_pairings
+        WHERE device_hash=:key AND expires_at > clock_timestamp()
         FOR UPDATE
     """), {"key": key})).first()
     if row is None:
@@ -188,15 +190,31 @@ async def poll(body: Poll, response: Response, db: Devices):
     if row.id_player is None:
         return {"status": "pending"}
     player = await db.scalar(select(CmsPlayer).where(
-        CmsPlayer.id_player == row.id_player, CmsPlayer.id_org == row.id_org,
-        CmsPlayer.player_token.is_(None)
+        CmsPlayer.id_player == row.id_player, CmsPlayer.id_org == row.id_org
     ).with_for_update())
-    if player is None:
+    if player is None or player.last_seen_at is not None or player.status != "offline":
         raise HTTPException(410, "Association indisponible")
-    token, expiry = create_player_token(row.id_player)
-    player.player_token = token
-    player.token_expires_at = expiry
-    await db.execute(text("UPDATE cms_screen_pairings SET delivered=true WHERE device_hash=:key"),
-                     {"key": key})
+
+    # Retrying after a lost response must never mint or disclose a rotated token.
+    # A successful connection or expiry closes this window. Retries do not extend it.
+    def receipt(token: str) -> str:
+        return digest("receipt", f"{key}/{body.delivery_id}/{token}")
+
+    if row.delivered:
+        token = player.player_token
+        if not (body.delivery_id and token and row.receipt_hash and
+                hmac.compare_digest(receipt(token), row.receipt_hash)):
+            raise HTTPException(410, "Association terminée")
+    else:
+        if player.player_token is not None:
+            raise HTTPException(410, "Association indisponible")
+        token, expiry = create_player_token(row.id_player)
+        player.player_token = token
+        player.token_expires_at = expiry
+        await db.execute(text("""
+            UPDATE cms_screen_pairings SET delivered=true, receipt_hash=:receipt,
+                expires_at=clock_timestamp() + interval '45 seconds'
+            WHERE device_hash=:key
+        """), {"key": key, "receipt": receipt(token) if body.delivery_id else None})
     await db.commit()
     return {"status": "paired", "id_player": row.id_player, "player_token": token}
