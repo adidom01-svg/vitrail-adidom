@@ -4,13 +4,13 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center"
-    android:padding="48dp"
+    android:padding="20dp"
     android:background="@color/surface">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Vitrail Player"
+        android:text="ADIDOM · Vitrail"
         android:textSize="28sp"
         android:textColor="@color/accent"
         android:textStyle="bold"
@@ -20,16 +20,16 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Initial Setup"
+        android:text="Dans la console, ouvrez Players puis Ajouter un écran."
         android:textSize="14sp"
         android:textColor="@color/text_secondary"
-        android:layout_marginBottom="40dp" />
+        android:layout_marginBottom="18dp" />
 
     <EditText
         android:id="@+id/etServerUrl"
         android:layout_width="480dp"
         android:layout_height="wrap_content"
-        android:hint="Server URL (e.g. http://192.168.1.10:8080)"
+        android:hint="Adresse du serveur (https://…)"
         android:textColorHint="@color/text_secondary"
         android:textColor="@color/text_primary"
         android:inputType="textUri"
@@ -45,15 +45,15 @@
         android:id="@+id/etToken"
         android:layout_width="480dp"
         android:layout_height="wrap_content"
-        android:hint="Provisioning token (sfp_...)"
+        android:hint="Jeton facultatif · laisser vide pour obtenir un code"
         android:textColorHint="@color/text_secondary"
         android:textColor="@color/text_primary"
-        android:inputType="textVisiblePassword"
+        android:inputType="textPassword"
         android:singleLine="true"
         android:backgroundTint="@color/accent"
         android:textSize="16sp"
         android:padding="12dp"
-        android:layout_marginBottom="32dp"
+        android:layout_marginBottom="14dp"
         android:focusable="true"
         android:focusableInTouchMode="true" />
 
@@ -61,7 +61,7 @@
         android:id="@+id/btnConnect"
         android:layout_width="480dp"
         android:layout_height="52dp"
-        android:text="Connect"
+        android:text="Afficher le code ou utiliser le jeton"
         android:textSize="16sp"
         android:backgroundTint="@color/accent"
         android:textColor="#FFFFFF"
@@ -75,7 +75,7 @@
         android:textSize="13sp"
         android:textColor="@color/text_secondary"
         android:gravity="center"
-        android:layout_marginTop="24dp"
-        android:minHeight="40dp" />
+        android:layout_marginTop="12dp"
+        android:minHeight="18dp" />
 
 </LinearLayout>
