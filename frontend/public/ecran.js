@@ -43,6 +43,8 @@
       const next = await send('start', {platform:'chromeos'})
       if (!/^[0-9]{6}$/.test(next.code) || !next.device_secret || !next.expires_in) throw new Error('format')
       view('code').textContent = next.code.slice(0,3) + ' ' + next.code.slice(3)
+      const delivery_id = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+        byte => byte.toString(16).padStart(2, '0')).join('')
       const expiry = Date.now() + next.expires_in * 1000
       const update = () => {
         const sec = Math.max(0, Math.ceil((expiry - Date.now())/1000))
@@ -51,11 +53,11 @@
       }
       update()
       timer = setInterval(update, 1000)
-      while (Date.now() < expiry) {
+      while (Date.now() < expiry + 45000) {
         await pause()
         let result
         try {
-          result = await send('poll', {device_secret:next.device_secret})
+          result = await send('poll', {device_secret:next.device_secret, delivery_id})
         } catch (error) {
           if (error.message === '410' || error.message === '429') throw error
           view('info').textContent = 'Connexion interrompue. Nouvelle tentative en cours…'
