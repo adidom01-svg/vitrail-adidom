@@ -96,3 +96,40 @@ async def test_expiry(client, db_session, setup_pair):
     await db_session.commit()
     assert (await client.post(BASE + "/claim", headers=auth, json=claim)).status_code == 410
     assert (await client.post(BASE + "/poll", json=proof)).status_code == 410
+
+
+async def test_lost_response(client, db_session, setup_pair):
+    auth, claim, proof, _ = setup_pair
+    proof["delivery_id"] = uuid.uuid4().hex
+    assert (await client.post(BASE + "/claim", headers=auth, json=claim)).status_code == 201
+    first = await client.post(BASE + "/poll", json=proof)
+    assert first.status_code == 200
+    mismatch = dict(proof, delivery_id=uuid.uuid4().hex)
+    assert (await client.post(BASE + "/poll", json=mismatch)).status_code == 410
+    again = await client.post(BASE + "/poll", json=proof)
+    assert again.status_code == 200 and again.json() == first.json()
+    player = await db_session.get(CmsPlayer, first.json()["id_player"])
+    token = player.player_token
+    player.player_token = "rotated"
+    await db_session.commit()
+    assert (await client.post(BASE + "/poll", json=proof)).status_code == 410
+    player.player_token = token
+    player.status = "online"
+    await db_session.commit()
+    assert (await client.post(BASE + "/poll", json=proof)).status_code == 410
+    player.status = "offline"
+    await db_session.execute(text("""
+        UPDATE cms_screen_pairings SET expires_at = clock_timestamp() - interval '1 second'
+        WHERE code_hash = :key
+    """), {"key": pairing.digest("code", claim["code"])})
+    await db_session.commit()
+    assert (await client.post(BASE + "/poll", json=proof)).status_code == 410
+
+
+async def test_empty_tenant_context(db_session, setup_pair, org):
+    await db_session.execute(text("SET LOCAL ROLE signflow_app"))
+    await db_session.execute(text("SELECT set_config('app.current_org_id', :org, true)"),
+                             {"org": str(org.id_org)})
+    assert await db_session.scalar(text("SELECT count(*) FROM cms_playlists")) == 2
+    await db_session.execute(text("SELECT set_config('app.current_org_id', '', true)"))
+    assert await db_session.scalar(text("SELECT count(*) FROM cms_playlists")) == 0
