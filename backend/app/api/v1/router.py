@@ -22,6 +22,7 @@ from app.api.v1.endpoints import (
     meta,
     notifications,
     organizations,
+    pairing,
     player_groups,
     players,
     playlists,
@@ -69,6 +70,7 @@ api_router.include_router(player_groups.router)
 api_router.include_router(site_groups.router)
 api_router.include_router(sites.router)
 api_router.include_router(provisioning.router)
+api_router.include_router(pairing.router)
 api_router.include_router(pop.router)
 api_router.include_router(promo.router)
 api_router.include_router(reports.router)
