@@ -140,11 +140,12 @@ class SetupActivity : AppCompatActivity() {
                 val digits = start.getString("code")
                 require(digits.matches(Regex("[0-9]{6}")))
                 val proof = JSONObject().put("device_secret", start.getString("device_secret"))
+                    .put("delivery_id", java.util.UUID.randomUUID().toString().replace("-", ""))
                 val deadline = SystemClock.elapsedRealtime() + start.getLong("expires_in") * 1000L
-                while (isActive && SystemClock.elapsedRealtime() < deadline) {
+                while (isActive && SystemClock.elapsedRealtime() < deadline + 45000L) {
                     val seconds = ((deadline - SystemClock.elapsedRealtime()) / 1000).coerceAtLeast(0)
                     withContext(Dispatchers.Main) {
-                        status.text = "${digits.take(3)} ${digits.drop(3)}\n" +
+                        status.text = if (seconds == 0L) "Vérification…" else "${digits.take(3)} ${digits.drop(3)}\n" +
                             "%d min %02d s".format(seconds / 60, seconds % 60)
                     }
                     delay(3000)
